@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expense Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#e9efed;--surface:#f8fbfa;--ink:#12302a;--muted:#5b716b;--line:#cdd9d5;--accent:#0f6b57;--accent-ink:#fff;--danger:#b4372c;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0e1816;--surface:#16231f;--ink:#e3efeb;--muted:#92aaa3;--line:#27382f;--accent:#4fd1b0;--accent-ink:#06211b;--danger:#ff8a7c;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0e1816;--surface:#16231f;--ink:#e3efeb;--muted:#92aaa3;--line:#27382f;--accent:#4fd1b0;--accent-ink:#06211b;--danger:#ff8a7c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+h1{font:800 20px/1.2 "Bricolage Grotesque",Georgia,serif;margin:0}
+h2{font:700 17px/1.3 "Bricolage Grotesque",Georgia,serif;margin:0 0 12px}
+.total{background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:22px 22px 18px;margin-bottom:16px}
+.total small{display:block;opacity:.85;font-size:14px}
+.total .big{font:800 clamp(40px,9vw,72px)/1.05 "Bricolage Grotesque",Georgia,serif;letter-spacing:-.02em;margin:4px 0 14px;word-break:break-word}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.25)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1.5px solid var(--accent-ink)}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.grid{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer;border-radius:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);width:100%;margin-top:16px}
+button.ghost{min-height:36px;padding:0 12px;font-size:14px}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:8px 0 0}
+.tools{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+@media (max-width:480px){.tools{grid-template-columns:1fr}}
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%}
+.row .t{font-weight:600;overflow-wrap:anywhere}
+.row .m{color:var(--muted);font-size:13px;grid-column:2}
+.row .a{font:700 17px "Bricolage Grotesque",Georgia,serif;grid-row:1;grid-column:3;white-space:nowrap}
+.row button{grid-row:1;grid-column:4}
+.empty{color:var(--muted);padding:20px 0;text-align:center}
+.foot{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px solid var(--line);font-weight:600}
+.cur{width:auto;min-height:36px;padding:4px 8px}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(1.08)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Expense Tracker</h1>
+    <select id="cur" class="cur" aria-label="Currency">
+      <option value="USD">USD $</option><option value="INR">INR ₹</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option>
+    </select>
+  </header>
+
+  <section class="total" aria-live="polite">
+    <small id="totalLabel">Total spent</small>
+    <div class="big" id="total">0.00</div>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Add expense</h2>
+      <div id="formBox">
+        <label for="title">Title</label>
+        <input id="title" maxlength="60" autocomplete="off" placeholder="Groceries">
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="45.50">
+        <label for="category">Category</label>
+        <input id="category" list="cats" maxlength="30" placeholder="Food" autocomplete="off">
+        <datalist id="cats"></datalist>
+        <label for="date">Date</label>
+        <input id="date" type="date">
+        <p class="err" id="err" role="alert"></p>
+        <button class="primary" id="add">Add expense</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Expenses</h2>
+      <div class="tools">
+        <select id="filter" aria-label="Filter by category"></select>
+        <input id="search" type="search" placeholder="Search titles" aria-label="Search titles">
+      </div>
+      <ul class="list" id="list"></ul>
+      <div class="foot"><span id="count"></span><span id="sub"></span></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY="expense-tracker:v1", PAL=["#ffd166","#ef476f","#26c6da","#9ccc65","#b39ddb","#ff9f68","#4dd0a8","#7aa7ff"];
+  var state={expenses:[],currency:"USD"};
+  var $=function(id){return document.getElementById(id)};
+
+  function load(){
+    try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&Array.isArray(d.expenses)){state.expenses=d.expenses;state.currency=d.currency||"USD"}}}catch(e){}
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function money(n){try{return new Intl.NumberFormat(undefined,{style:"currency",currency:state.currency}).format(n)}catch(e){return n.toFixed(2)}}
+  function cats(){var s={};state.expenses.forEach(function(e){s[e.category]=1});return Object.keys(s).sort(function(a,b){return a.localeCompare(b)})}
+  function colorOf(c){var i=cats().indexOf(c);return PAL[(i<0?0:i)%PAL.length]}
+  function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+
+  function visible(){
+    var f=$("filter").value||"__all", q=$("search").value.trim().toLowerCase();
+    return state.expenses.filter(function(e){
+      return (f==="__all"||e.category.toLowerCase()===f.toLowerCase())&&(!q||e.title.toLowerCase().indexOf(q)>-1);
+    }).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
+  }
+
+  function renderFilter(){
+    var sel=$("filter"),cur=sel.value||"__all",dl=$("cats");
+    sel.textContent="";dl.textContent="";
+    var o=el("option",null,"All categories");o.value="__all";sel.appendChild(o);
+    cats().forEach(function(c){var x=el("option",null,c);x.value=c;sel.appendChild(x);var y=document.createElement("option");y.value=c;dl.appendChild(y)});
+    sel.value=cats().some(function(c){return c===cur})?cur:"__all";
+  }
+
+  function render(){
+    var items=visible(),total=0,by={};
+    items.forEach(function(e){total+=e.amount;by[e.category]=(by[e.category]||0)+e.amount});
+    $("total").textContent=money(total);
+    var filtered=$("filter").value!=="__all"||$("search").value.trim();
+    $("totalLabel").textContent=filtered?"Total for current filter":"Total spent";
+
+    var bar=$("bar"),lg=$("legend");bar.textContent="";lg.textContent="";
+    Object.keys(by).sort(function(a,b){return by[b]-by[a]}).forEach(function(c){
+      var s=el("span");s.style.width=(total?by[c]/total*100:0)+"%";s.style.background=colorOf(c);s.title=c+": "+money(by[c]);bar.appendChild(s);
+      var l=el("span");var i=el("i");i.style.background=colorOf(c);l.appendChild(i);l.appendChild(document.createTextNode(c+" "+money(by[c])));lg.appendChild(l);
+    });
+
+    var ul=$("list");ul.textContent="";
+    if(!items.length){
+      ul.appendChild(el("li","empty",state.expenses.length?"No expenses match this filter.":"No expenses yet. Add your first one."));
+    }
+    items.forEach(function(e){
+      var li=el("li","row");
+      var d=el("span","dot");d.style.background=colorOf(e.category);
+      li.appendChild(d);
+      li.appendChild(el("span","t",e.title));
+      li.appendChild(el("span","m",e.category+" · "+e.date));
+      li.appendChild(el("span","a",money(e.amount)));
+      var b=el("button","ghost","Delete");b.setAttribute("aria-label","Delete "+e.title);
+      b.addEventListener("click",function(){state.expenses=state.expenses.filter(function(x){return x.id!==e.id});save();renderFilter();render()});
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    $("count").textContent=items.length+(items.length===1?" expense":" expenses");
+    $("sub").textContent=money(total);
+  }
+
+  function add(){
+    var title=$("title").value.trim(),raw=$("amount").value.trim(),amount=parseFloat(raw);
+    var category=$("category").value.trim()||"General",date=$("date").value||today(),err=$("err");
+    if(!title){err.textContent="Enter a title.";$("title").focus();return}
+    if(!raw||!isFinite(amount)||amount<0){err.textContent="Enter an amount of 0 or more.";$("amount").focus();return}
+    var existing=cats().filter(function(c){return c.toLowerCase()===category.toLowerCase()})[0];
+    if(existing)category=existing;
+    state.expenses.push({id:Date.now()+Math.floor(Math.random()*1000),title:title,amount:Math.round(amount*100)/100,category:category,date:date});
+    save();err.textContent="";
+    $("title").value="";$("amount").value="";$("category").value="";$("date").value=today();
+    renderFilter();render();$("title").focus();
+  }
+
+  load();
+  $("cur").value=state.currency;
+  $("date").value=today();
+  $("cur").addEventListener("change",function(){state.currency=this.value;save();render()});
+  $("add").addEventListener("click",add);
+  $("formBox").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+  $("filter").addEventListener("change",render);
+  $("search").addEventListener("input",render);
+  renderFilter();render();
+})();
+</script>
+</body>
+</html>

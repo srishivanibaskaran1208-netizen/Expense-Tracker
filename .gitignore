@@ -1,0 +1,7 @@
+# Java build output
+*.class
+expenses.dat
+
+# OS junk
+.DS_Store
+Thumbs.db
